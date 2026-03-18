@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de Jornada</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --border: #E2E0D8;
+    --text: #1A1A18;
+    --muted: #7A7970;
+    --accent-cat: #2563EB;
+    --accent-tal: #B45309;
+    --accent-dev: #059669;
+    --accent-nut: #65A30D;
+    --accent-hog: #7C3AED;
+    --accent-fam: #DB2777;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+
+  .header { margin-bottom: 2rem; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; }
+  .day-name { font-size: 28px; font-weight: 500; letter-spacing: -.02em; }
+  .day-date { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 12px;
+  }
+
+  .areas-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; }
+  .area-btn {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 8px;
+    transition: border-color .15s, background .15s;
+  }
+  .area-btn:hover { background: #F0EFE8; }
+  .area-btn.selected { background: var(--sel-bg); border-color: var(--sel-border); color: var(--sel-text); }
+  .area-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot-color); flex-shrink: 0; }
+
+  .task-input, .notes-input, .number-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    margin-bottom: 12px;
+  }
+  .task-input:focus, .notes-input:focus, .number-input:focus {
+    outline: none; border-color: #9CA3AF;
+  }
+  .notes-input { resize: vertical; min-height: 64px; margin-bottom: 0; }
+
+  .mode-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .mode-btn {
+    flex: 1; padding: 9px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg);
+    cursor: pointer; font-size: 13px; font-weight: 500;
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    transition: background .15s, border-color .15s;
+  }
+  .mode-btn:hover { background: #F0EFE8; }
+  .mode-btn.selected { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+
+  .btn {
+    width: 100%; padding: 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    transition: background .15s;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-green { background: #ECFDF5; border-color: #6EE7B7; color: #065F46; }
+  .btn-green:hover { background: #D1FAE5; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row .btn { margin-bottom: 0; }
+
+  .timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 48px;
+    font-weight: 400;
+    text-align: center;
+    padding: 1.5rem 0 0.5rem;
+    letter-spacing: -.02em;
+    color: var(--text);
+  }
+  .timer-label { font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 1.25rem; font-family: 'DM Mono', monospace; }
+
+  .sessions-list { margin-top: 4px; }
+  .session-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .session-item:last-child { border-bottom: none; }
+  .s-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .s-area { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+  .s-task { font-size: 14px; color: var(--text); margin-bottom: 2px; }
+  .s-meta { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .s-note { font-size: 12px; color: var(--muted); margin-top: 3px; font-style: italic; }
+  .s-incomplete-badge {
+    display: inline-block; font-size: 10px; font-weight: 500;
+    background: #FFFBEB; border: 1px solid #FCD34D; color: #92400E;
+    border-radius: 4px; padding: 2px 6px; margin-top: 4px;
+    letter-spacing: .03em;
+  }
+  .session-item.incomplete { background: #FFFDF5; border-radius: 8px; padding: 10px 8px; }
+
+  .total-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; margin-bottom: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .total-lbl { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .total-val { font-size: 14px; font-weight: 500; font-family: 'DM Mono', monospace; }
+
+  .empty { text-align: center; padding: 2rem 0; font-size: 13px; color: var(--muted); }
+
+  .hidden { display: none !important; }
+
+  .phase-label {
+    font-size: 11px; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .08em;
+    margin-bottom: 12px;
+  }
+  .active-area-name { font-size: 17px; font-weight: 500; margin-bottom: 4px; }
+  .active-task-name { font-size: 13px; color: var(--muted); margin-bottom: 0; }
+
+  .footer { margin-top: 2rem; text-align: center; font-size: 11px; color: #C0BDB5; font-family: 'DM Mono', monospace; }
+
+  .pending-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .pending-item:last-child { border-bottom: none; }
+  .pending-check {
+    width: 16px; height: 16px; border-radius: 4px;
+    border: 1.5px solid var(--border); background: var(--bg);
+    cursor: pointer; flex-shrink: 0; margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, border-color .15s;
+  }
+  .pending-check.done { background: #ECFDF5; border-color: #6EE7B7; }
+  .pending-check.done::after { content: '✓'; font-size: 10px; color: #065F46; font-weight: 500; }
+  .pending-text { font-size: 14px; color: var(--text); flex: 1; line-height: 1.4; }
+  .pending-text.done { text-decoration: line-through; color: var(--muted); }
+  .pending-delete {
+    font-size: 16px; color: var(--muted); cursor: pointer;
+    background: none; border: none; padding: 0 2px;
+    line-height: 1; opacity: 0.5;
+  }
+  .pending-delete:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="day-name" id="day-name">Martes</div>
+      <div class="day-date" id="day-date">17 mar 2025</div>
+    </div>
+  </div>
+
+  <!-- SETUP -->
+  <div id="setup-phase">
+    <div class="card">
+      <div class="card-title">Nueva sesión</div>
+      <div class="phase-label">Área de trabajo</div>
+      <div class="areas-grid" style="margin-bottom:12px">
+        <button class="area-btn" style="--dot-color:#2563EB;--sel-bg:#EFF6FF;--sel-border:#93C5FD;--sel-text:#1D4ED8" onclick="selectArea(this,'Català')"><span class="area-dot" style="background:#2563EB"></span>Català</button>
+        <button class="area-btn" style="--dot-color:#B45309;--sel-bg:#FFFBEB;--sel-border:#FCD34D;--sel-text:#92400E" onclick="selectArea(this,'Talent')"><span class="area-dot" style="background:#B45309"></span>Talent</button>
+        <button class="area-btn" style="--dot-color:#059669;--sel-bg:#ECFDF5;--sel-border:#6EE7B7;--sel-text:#065F46" onclick="selectArea(this,'Desarrollo profesional')"><span class="area-dot" style="background:#059669"></span>Desarrollo profesional</button>
+        <button class="area-btn" style="--dot-color:#65A30D;--sel-bg:#F7FEE7;--sel-border:#BEF264;--sel-text:#3F6212" onclick="selectArea(this,'Nutrición y ejercicio')"><span class="area-dot" style="background:#65A30D"></span>Nutrición y ejercicio</button>
+        <button class="area-btn" style="--dot-color:#7C3AED;--sel-bg:#F5F3FF;--sel-border:#C4B5FD;--sel-text:#4C1D95" onclick="selectArea(this,'Hogar')"><span class="area-dot" style="background:#7C3AED"></span>Hogar</button>
+        <button class="area-btn" style="--dot-color:#DB2777;--sel-bg:#FDF2F8;--sel-border:#F9A8D4;--sel-text:#831843" onclick="selectArea(this,'Familia y amigos')"><span class="area-dot" style="background:#DB2777"></span>Familia y amigos</button>
+      </div>
+      <div class="phase-label">Objetivo</div>
+      <input class="task-input" id="task-input" type="text" placeholder="¿Qué vas a trabajar?">
+      <button class="btn btn-green" onclick="startSession()">Iniciar sesión</button>
+    </div>
+  </div>
+
+  <!-- ACTIVE -->
+  <div id="active-phase" class="hidden">
+    <div class="card">
+      <div class="active-area-name" id="active-area-label"></div>
+      <div class="active-task-name" id="active-task-label"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:#F7F6F2;border-radius:8px;padding:14px 16px;margin:1rem 0">
+        <div style="text-align:center">
+          <div class="phase-label" style="margin-bottom:4px">Inicio</div>
+          <div style="font-size:28px;font-weight:500;font-family:'DM Mono',monospace" id="time-start-disp">--:--</div>
+        </div>
+        <div style="font-size:20px;color:#C0BDB5">→</div>
+        <div style="text-align:center">
+          <div class="phase-label" style="margin-bottom:4px">Fin</div>
+          <div style="font-size:28px;font-weight:500;font-family:'DM Mono',monospace;color:#C0BDB5" id="time-end-disp">--:--</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="endSession()">Finalizar tarea</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG NOTE -->
+  <div id="log-phase" class="hidden">
+    <div class="card">
+      <div class="card-title">Avances de la sesión</div>
+      <div class="phase-label" id="log-summary-label" style="margin-bottom:12px"></div>
+      <textarea class="notes-input" id="log-notes" placeholder="¿Qué lograste? Notas, siguientes pasos..."></textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn btn-green" onclick="saveSession(false)">Guardar</button>
+        <button class="btn" style="background:#FFFBEB;border-color:#FCD34D;color:#92400E" onclick="saveSession(true)">Incompleta — retomar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLA DE PENDIENTES -->
+  <div class="card">
+    <div class="card-title">Cola de ideas / pendientes</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <input class="task-input" id="pending-input" type="text" placeholder="Anota algo para luego..." style="margin-bottom:0;flex:1">
+      <button class="btn btn-green" onclick="addPending()" style="width:auto;padding:9px 14px;flex-shrink:0">+</button>
+    </div>
+    <div id="pending-list"></div>
+    <div class="empty" id="pending-empty">Sin anotaciones todavía</div>
+  </div>
+
+  <!-- SESSIONS -->
+  <div class="card">
+    <div class="card-title">Sesiones del día</div>
+    <div class="empty" id="empty-msg">Ninguna sesión registrada aún</div>
+    <div class="sessions-list" id="sessions-list"></div>
+    <div id="totals-block" class="hidden">
+      <div class="total-row">
+        <span class="total-lbl">Tiempo total</span>
+        <span class="total-val" id="total-time">0 min</span>
+      </div>
+      <button class="btn btn-green" onclick="exportSummary()">Copiar resumen al portapapeles</button>
+    </div>
+  </div>
+
+  <div class="footer">panel de jornada</div>
+</div>
+
+<script>
+const DOTS = {
+  'Català':'#2563EB','Talent':'#B45309','Desarrollo profesional':'#059669',
+  'Nutrición y ejercicio':'#65A30D','Hogar':'#7C3AED','Familia y amigos':'#DB2777'
+};
+
+let selectedArea = null;
+let sessionStartTime = null;
+let sessions = [], currentSession = null;
+
+function initDate() {
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const d = new Date();
+  document.getElementById('day-name').textContent = days[d.getDay()];
+  document.getElementById('day-date').textContent = d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+function selectArea(btn, area) {
+  document.querySelectorAll('.area-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedArea = area;
+}
+
+function fmtHour(d) {
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function startSession() {
+  const task = document.getElementById('task-input').value.trim();
+  if (!selectedArea) { alert('Elige un área.'); return; }
+  if (!task) { alert('Escribe el objetivo.'); return; }
+
+  sessionStartTime = new Date();
+  currentSession = { area: selectedArea, task };
+
+  document.getElementById('setup-phase').classList.add('hidden');
+  document.getElementById('active-phase').classList.remove('hidden');
+  document.getElementById('active-area-label').textContent = selectedArea;
+  document.getElementById('active-task-label').textContent = task;
+  document.getElementById('time-start-disp').textContent = fmtHour(sessionStartTime);
+  document.getElementById('time-end-disp').textContent = '--:--';
+  document.getElementById('time-end-disp').style.color = '#C0BDB5';
+}
+
+function endSession() {
+  const endTime = new Date();
+  const mins = Math.max(1, Math.round((endTime - sessionStartTime) / 60000));
+  currentSession.minutes = mins;
+  currentSession.startTime = fmtHour(sessionStartTime);
+  currentSession.endTime = fmtHour(endTime);
+
+  document.getElementById('time-end-disp').textContent = fmtHour(endTime);
+  document.getElementById('time-end-disp').style.color = 'var(--text)';
+
+  document.getElementById('active-phase').classList.add('hidden');
+  document.getElementById('log-phase').classList.remove('hidden');
+  document.getElementById('log-summary-label').textContent = selectedArea + ' · ' + currentSession.task + ' · ' + currentSession.startTime + ' – ' + currentSession.endTime + ' (' + mins + ' min)';
+  document.getElementById('log-notes').value = '';
+}
+
+function saveSession(incomplete) {
+  currentSession.notes = document.getElementById('log-notes').value.trim();
+  currentSession.incomplete = !!incomplete;
+  sessions.push({...currentSession});
+  if (incomplete) {
+    pendingItems.unshift({ text: currentSession.area + ': ' + currentSession.task, done: false, id: Date.now() });
+    renderPending();
+  }
+  renderSessions();
+  resetForm();
+}
+
+function renderSessions() {
+  const list = document.getElementById('sessions-list');
+  document.getElementById('empty-msg').style.display = sessions.length ? 'none' : 'block';
+  list.innerHTML = '';
+  let total = 0;
+  sessions.forEach(s => {
+    total += s.minutes;
+    const el = document.createElement('div');
+    el.className = 'session-item' + (s.incomplete ? ' incomplete' : '');
+    el.innerHTML = `<div class="s-dot" style="background:${DOTS[s.area]||'#888'}"></div>
+      <div style="flex:1">
+        <div class="s-area">${s.area}</div>
+        <div class="s-task">${s.task}</div>
+        <div class="s-meta">${s.minutes} min · ${s.startTime} – ${s.endTime}</div>
+        ${s.notes ? '<div class="s-note">' + s.notes + '</div>' : ''}
+        ${s.incomplete ? '<div class="s-incomplete-badge">⟳ incompleta — retomar</div>' : ''}
+      </div>`;
+    list.appendChild(el);
+  });
+  document.getElementById('total-time').textContent = total + ' min';
+  document.getElementById('totals-block').classList.remove('hidden');
+}
+
+function resetForm() {
+  document.getElementById('log-phase').classList.add('hidden');
+  document.getElementById('setup-phase').classList.remove('hidden');
+  document.getElementById('task-input').value = '';
+  document.querySelectorAll('.area-btn').forEach(b => b.classList.remove('selected'));
+  selectedArea = null; sessionStartTime = null; currentSession = null;
+}
+
+function exportSummary() {
+  const d = new Date();
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  let txt = `Registro de jornada — ${days[d.getDay()]} ${d.getDate()} de ${months[d.getMonth()]}\n\n`;
+  sessions.forEach(s => {
+    txt += `[${s.area}] ${s.task} — ${s.minutes} min (${s.startTime} – ${s.endTime})\n`;
+    if (s.notes) txt += `  → ${s.notes}\n`;
+  });
+  const total = sessions.reduce((a,s) => a+s.minutes, 0);
+  txt += `\nTiempo total: ${total} min`;
+  navigator.clipboard.writeText(txt).then(() => alert('Resumen copiado al portapapeles')).catch(() => alert('No se pudo copiar. Usa el resumen manualmente.'));
+}
+
+initDate();
+
+let pendingItems = [];
+
+function addPending() {
+  const input = document.getElementById('pending-input');
+  const text = input.value.trim();
+  if (!text) return;
+  pendingItems.push({ text, done: false, id: Date.now() });
+  input.value = '';
+  renderPending();
+}
+
+document.getElementById('pending-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') addPending();
+});
+
+function togglePending(id) {
+  const item = pendingItems.find(p => p.id === id);
+  if (item) item.done = !item.done;
+  renderPending();
+}
+
+function deletePending(id) {
+  pendingItems = pendingItems.filter(p => p.id !== id);
+  renderPending();
+}
+
+function renderPending() {
+  const list = document.getElementById('pending-list');
+  const empty = document.getElementById('pending-empty');
+  if (pendingItems.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = '';
+  pendingItems.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'pending-item';
+    el.innerHTML = `
+      <div class="pending-check ${item.done ? 'done' : ''}" onclick="togglePending(${item.id})"></div>
+      <div class="pending-text ${item.done ? 'done' : ''}">${item.text}</div>
+      <button class="pending-delete" onclick="deletePending(${item.id})">×</button>`;
+    list.appendChild(el);
+  });
+}
+</script>
+</body>
+</html>
